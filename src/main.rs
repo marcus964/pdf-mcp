@@ -46,7 +46,7 @@ fn with_doc<F, R>(path: &str, f: F) -> Result<R, String>
 where
     F: FnOnce(&Document) -> Result<R, String>,
 {
-    let path = &std::fs::canonicalize(path)
+    let path = &dunce::canonicalize(path)
         .map(|p| p.to_string_lossy().into_owned())
         .unwrap_or_else(|_| path.to_string());
     open_doc(path)?;

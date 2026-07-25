@@ -13,7 +13,7 @@ brew install pdf-mcp
 
 ### From source
 
-Requires a C compiler (Xcode CLI tools on macOS, `build-essential` on Linux).
+Requires a C compiler (Xcode CLI tools on macOS, `build-essential` on Linux, [Visual Studio Build Tools](https://visualstudio.microsoft.com/visual-cpp-build-tools/) with the "Desktop development with C++" workload on Windows).
 
 ```
 cargo install --path .
@@ -21,7 +21,9 @@ cargo install --path .
 
 ### Prebuilt binaries
 
-Download from [Releases](https://github.com/maxhodak/pdf-mcp/releases) for macOS (x86_64, aarch64) and Linux (x86_64).
+Download from [Releases](https://github.com/maxhodak/pdf-mcp/releases) for macOS (x86_64, aarch64), Linux (x86_64), and Windows (x86_64).
+
+On Windows, SmartScreen may warn about the unsigned binary the first time you run it — choose "More info" → "Run anyway", or unblock the file with `Unblock-File pdf-mcp.exe` in PowerShell.
 
 ## Usage
 
@@ -30,6 +32,18 @@ Download from [Releases](https://github.com/maxhodak/pdf-mcp/releases) for macOS
   "mcpServers": {
     "pdf": {
       "command": "pdf-mcp"
+    }
+  }
+}
+```
+
+On Windows, point `command` at the full path of the executable, escaping backslashes in JSON:
+
+```json
+{
+  "mcpServers": {
+    "pdf": {
+      "command": "C:\\Users\\you\\bin\\pdf-mcp.exe"
     }
   }
 }

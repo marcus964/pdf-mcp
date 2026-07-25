@@ -4,6 +4,7 @@ on:
   push:
     tags:
       - "v*"
+  workflow_dispatch:
 
 permissions:
   contents: write
@@ -14,6 +15,7 @@ env:
 jobs:
   build:
     strategy:
+      fail-fast: false
       matrix:
         include:
           - target: x86_64-apple-darwin
@@ -22,6 +24,8 @@ jobs:
             os: macos-15
           - target: x86_64-unknown-linux-gnu
             os: ubuntu-latest
+          - target: x86_64-pc-windows-msvc
+            os: windows-latest
 
     runs-on: ${{ matrix.os }}
 
@@ -39,19 +43,32 @@ jobs:
       - name: Build
         run: cargo build --release --target ${{ matrix.target }}
 
-      - name: Package
+      - name: Package (Unix)
+        if: runner.os != 'Windows'
         run: |
-          cd target/${{ matrix.target }}/release
-          tar czf ../../../pdf-mcp-${{ github.ref_name }}-${{ matrix.target }}.tar.gz pdf-mcp
-          cd ../../..
+          VERSION="${GITHUB_REF_NAME//\//-}"
+          ASSET="pdf-mcp-${VERSION}-${{ matrix.target }}.tar.gz"
+          tar czf "$ASSET" -C target/${{ matrix.target }}/release pdf-mcp
+          echo "ASSET=$ASSET" >> "$GITHUB_ENV"
+
+      - name: Package (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $version = "${{ github.ref_name }}" -replace '/', '-'
+          $asset = "pdf-mcp-$version-${{ matrix.target }}.zip"
+          Compress-Archive -Path target/${{ matrix.target }}/release/pdf-mcp.exe -DestinationPath $asset
+          "ASSET=$asset" | Out-File -FilePath $env:GITHUB_ENV -Append
 
       - uses: actions/upload-artifact@v6
         with:
           name: pdf-mcp-${{ matrix.target }}
-          path: pdf-mcp-${{ github.ref_name }}-${{ matrix.target }}.tar.gz
+          path: ${{ env.ASSET }}
+          if-no-files-found: error
 
   release:
     needs: build
+    if: startsWith(github.ref, 'refs/tags/')
     runs-on: ubuntu-latest
 
     steps:
@@ -63,10 +80,13 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           generate_release_notes: true
-          files: pdf-mcp-*.tar.gz
+          files: |
+            pdf-mcp-*.tar.gz
+            pdf-mcp-*.zip
 
   update-formula:
     needs: release
+    if: startsWith(github.ref, 'refs/tags/')
     runs-on: ubuntu-latest
     concurrency:
       group: update-formula
